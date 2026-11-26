@@ -82,5 +82,24 @@ footer { padding:1.5rem 0; color:#8fa1b5; background:var(--navy); font-size:.75r
 .profile-avatar{background:#111419;border-color:#6d7379}.profile-tags span{border-color:rgba(242,13,24,.65);background:rgba(242,13,24,.16)}
 .profile-stats{background:rgba(0,0,0,.42)}.profile-share-row button{background:#171a1f;box-shadow:0 8px 20px rgba(0,0,0,.2)}.profile-share-row button:hover{background:var(--accent)}
 .profile-panel-title h2{color:#24282d}.profile-ranking-panel .current-player td{background:#fff0f1}
+.ranking-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin: 1.2rem 1.2rem 0;
+}
+.ranking-export-actions button {
+  margin: 0;
+  padding: .72rem 1rem;
+  border: 1px solid transparent;
+  border-radius: .45rem;
+}
+.ranking-export-actions button:not(.primary) {
+  border-color: #cfd7df;
+  background: white;
+  color: #435165;
+  font-weight: 750;
+}
+.ranking-export-actions button:not(.primary):hover { background: #f3f5f7; }
 .pie-legend .wins{background:var(--accent)}.pie-legend .losses{background:#343a40}.pie-chart b{color:#20242a}
 .performance-card{background:linear-gradient(155deg,#171b20,#090b0e 58%,#020304);border-color:#343a40}.performance-brand{display:flex;align-items:center;justify-content:space-between;text-align:left}.performance-brand small{color:#b8bdc2;font-size:.58rem}.performance-brand img{width:58px;height:58px;object-fit:cover;border-radius:50%}.share-avatar{border-color:var(--accent)}.performance-card>b{color:white;background:var(--accent)}.share-match{background:rgba(242,13,24,.1);border-color:rgba(242,13,24,.3)}.share-match em{color:white;background:var(--accent)}.share-match em.loss{background:#60676e}.share-actions button{background:#292e34}.share-actions .share-primary{color:white;background:var(--accent)}

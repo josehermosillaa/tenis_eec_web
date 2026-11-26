@@ -12,6 +12,26 @@
     @if (ocupado()) {<div class="admin-progress"></div>}
 
     @if (seccion()==='resumen') {
+      <section class="admin-card form-card">
+        <div class="card-head"><h2>Compartir los 8 primeros</h2></div>
+        <label>División de {{ ligaActiva()?.nombre || 'la liga activa' }}
+          <select [ngModel]="divisionRanking()" (ngModelChange)="seleccionarDivisionRanking($event)"
+                  [disabled]="ocupado() || generandoRanking()">
+            <option [ngValue]="null" disabled>Selecciona una división</option>
+            @for (division of divisionesLigaActiva(); track division.id) {
+              <option [ngValue]="division.id">{{ division.nombre }}</option>
+            }
+          </select>
+        </label>
+        <div class="ranking-export-actions">
+          <button type="button" class="primary" [disabled]="!divisionRanking() || ocupado() || generandoRanking()"
+                  (click)="generarRankingJpg()">{{ generandoRanking() ? 'Generando imagen…' : 'Generar JPG del ranking' }}</button>
+          @if (rankingJpg(); as archivo) {
+            <button type="button" (click)="compartirRankingJpg(archivo)">Compartir JPG</button>
+            <button type="button" (click)="descargarRankingJpg(archivo)">Descargar JPG</button>
+          }
+        </div>
+      </section>
       <div class="metric-grid"><article><span>Ligas</span><b>{{ligas().length}}</b><small>{{ ligas()[0]?.nombre || 'Sin ligas' }}</small></article><article><span>Divisiones</span><b>{{divisiones().length}}</b><small>Clasificaciones independientes</small></article><article><span>Jugadores</span><b>{{jugadores().length}}</b><small>Registrados en el sistema</small></article><article><span>Torneos</span><b>{{torneos().length}}</b><small>Puntos adicionales</small></article></div>
       <article class="admin-card"><div class="card-head"><div><p class="eyebrow dark">Acciones rápidas</p><h2>Gestiona la competencia</h2></div></div><div class="quick-grid"><button (click)="cambiar('partidos')"><b>＋ Resultado</b><span>Registra un partido desde el teléfono</span></button><button (click)="cambiar('jugadores')"><b>＋ Jugador</b><span>Crea e inscribe un participante</span></button><button (click)="cambiar('divisiones')"><b>＋ División</b><span>Configura una nueva clasificación</span></button></div></article>
     }

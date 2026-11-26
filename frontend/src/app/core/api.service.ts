@@ -9,8 +9,11 @@ export class ApiService {
   readonly autenticado = signal(false);
   ligaPrincipal(): Observable<Liga> { return this.http.get<Liga>('/api/ligas/principal/'); }
   divisiones(ligaId: number): Observable<Division[]> { return this.http.get<Division[]>(`/api/ligas/${ligaId}/divisiones/`); }
+  rankingDivision(id: number): Observable<Ranking[]> {
+    return this.http.get<Ranking[]>(`/api/divisiones/${id}/ranking/`);
+  }
   panelDivision(id: number): Observable<{ranking: Ranking[]; partidos: Partido[]; jugadores: Inscripcion[]}> {
-    return forkJoin({ranking: this.http.get<Ranking[]>(`/api/divisiones/${id}/ranking/`), partidos: this.http.get<Partido[]>(`/api/divisiones/${id}/partidos/`), jugadores: this.http.get<Inscripcion[]>(`/api/divisiones/${id}/jugadores/`)});
+    return forkJoin({ranking: this.rankingDivision(id), partidos: this.http.get<Partido[]>(`/api/divisiones/${id}/partidos/`), jugadores: this.http.get<Inscripcion[]>(`/api/divisiones/${id}/jugadores/`)});
   }
   perfilJugador(id: number): Observable<PerfilJugador> { return this.http.get<PerfilJugador>(`/api/jugadores/${id}/perfil/`); }
   login(username: string, password: string): Observable<unknown> {

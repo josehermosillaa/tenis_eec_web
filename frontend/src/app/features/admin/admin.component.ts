@@ -2,9 +2,10 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin, switchMap } from 'rxjs';
+import { firstValueFrom, forkJoin, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { Categoria, Division, Inscripcion, InscripcionActiva, Jugador, Liga, Partido, Torneo, Usuario } from '../../core/models';
+import { crearRankingJpg } from './ranking-jpg';
 
 type Seccion = 'resumen'|'ligas'|'divisiones'|'jugadores'|'partidos'|'torneos';
 
@@ -19,6 +20,9 @@ export class AdminComponent implements OnInit {
     return liga ? this.divisiones().filter(d => d.liga === liga.id && d.estado === 'ACTIVA') : [];
   });
   readonly partidos = signal<Partido[]>([]);
+  readonly divisionRanking = signal<number | null>(null);
+  readonly rankingJpg = signal<File | null>(null);
+  readonly generandoRanking = signal(false);
   readonly partidosLigaActiva = computed(() => {
     const divisiones = new Set(this.divisionesLigaActiva().map(d => d.id));
     return this.partidos().filter(p => p.estado === 'TERMINADO' && divisiones.has(p.division));
@@ -63,9 +67,59 @@ export class AdminComponent implements OnInit {
   partidoForm = {division:0, fecha:new Date().toISOString().slice(0,10), jugador_a:0, jugador_b:0, set_1:'', set_2:'', super_tiebreak:''};
   torneoForm = {liga:0, nombre:'', fecha:new Date().toISOString().slice(0,10), descripcion:''};
 
+  seleccionarDivisionRanking(id: number): void {
+    this.divisionRanking.set(id);
+    this.rankingJpg.set(null);
+  }
+
+  async generarRankingJpg(): Promise<void> {
+    const division = this.divisionesLigaActiva().find(d => d.id === this.divisionRanking());
+    const liga = this.ligaActiva();
+    if (!division || !liga || this.generandoRanking()) return;
+
+    this.limpiarEstado();
+    this.rankingJpg.set(null);
+    this.generandoRanking.set(true);
+    try {
+      const ranking = await firstValueFrom(this.api.rankingDivision(division.id));
+      const filas = ranking.filter(fila => fila.posicion <= 8).slice(0, 8);
+      if (!filas.length) {
+        this.error.set('Esta división aún no tiene jugadores en el ranking.');
+        return;
+      }
+      this.rankingJpg.set(await crearRankingJpg(liga.nombre, division.nombre, filas));
+    } catch {
+      this.error.set('No pudimos generar el JPG del ranking. Inténtalo de nuevo.');
+    } finally {
+      this.generandoRanking.set(false);
+    }
+  }
+
+  async compartirRankingJpg(archivo: File): Promise<void> {
+    const datos = {title: 'Ranking Tenis EEC', files: [archivo]};
+    if (navigator.share && navigator.canShare?.(datos)) {
+      try {
+        await navigator.share(datos);
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+    this.descargarRankingJpg(archivo);
+  }
+
+  descargarRankingJpg(archivo: File): void {
+    const enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(archivo);
+    enlace.download = archivo.name;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+  }
+
   ngOnInit(): void { this.recargar(); }
   cambiar(seccion: Seccion): void { this.seccion.set(seccion); this.limpiarEstado(); }
   recargar(): void {
+    this.rankingJpg.set(null);
     this.ocupado.set(true);
     forkJoin({usuario:this.api.sesion(), ligas:this.api.ligasAdmin(), categorias:this.api.categoriasAdmin(), divisiones:this.api.divisionesAdmin(), jugadores:this.api.jugadoresAdmin(), partidos:this.api.partidosAdmin(), torneos:this.api.torneosAdmin()}).subscribe({next:r=>{
       this.usuario.set(r.usuario); this.ligas.set(r.ligas); this.categorias.set(r.categorias); this.divisiones.set(r.divisiones); this.jugadores.set(r.jugadores); this.partidos.set(r.partidos); this.torneos.set(r.torneos);
