@@ -33,6 +33,33 @@ body { margin:0; background:var(--paper); color:var(--ink); font-family:Inter, u
 .hero-meta { display:flex; gap:1.5rem; color:#aabbd0; font-size:.83rem; }
 .hero-meta span:first-child { color:white; }.hero-meta i { display:inline-block; width:8px; height:8px; margin-right:.4rem; border-radius:50%; background:var(--lime); box-shadow:0 0 0 4px rgba(183,227,56,.12); }
 .content-shell { position:relative; margin-top:-28px; padding-bottom:5rem; z-index:3; }
+.content-shell.ranking-layout { min-height: 830px; }
+.ranking-skeleton {
+  display: grid;
+  gap: 1rem;
+  --skeleton-fill: #e7ebef;
+}
+.ranking-skeleton :is(.skeleton-tabs, .skeleton-heading, .skeleton-stats, .skeleton-ranking, .skeleton-results, .skeleton-players) {
+  border-radius: .75rem;
+  background: var(--skeleton-fill);
+}
+.skeleton-tabs { height: 52px; }
+.skeleton-heading { height: 45px; width: min(65%, 300px); }
+.skeleton-stats { height: 68px; }
+.skeleton-ranking { height: 536px; }
+.skeleton-results { height: 340px; }
+.skeleton-players { height: 180px; }
+@media (max-width: 900px) {
+  .content-shell.ranking-layout { min-height: 1020px; }
+  .skeleton-ranking { height: 460px; }
+  .skeleton-results { height: 240px; }
+}
+@media (max-width: 700px) {
+  .content-shell.ranking-layout { min-height: 1100px; }
+  .skeleton-tabs { height: 46px; }
+  .skeleton-stats { height: 58px; }
+  .skeleton-players { height: 115px; }
+}
 .division-bar { display:flex; gap:.25rem; padding:.45rem; overflow:auto; background:white; border:1px solid var(--line); border-radius:.85rem; box-shadow:0 10px 30px rgba(7,27,51,.08); }
 .division-bar button { flex:0 0 auto; border:0; background:transparent; color:#637083; padding:.75rem 1.25rem; border-radius:.55rem; font-weight:750; transition:.18s; }
 .division-bar button small { margin-left:.4rem; font-weight:600; opacity:.65; }.division-bar button.active { color:white; background:var(--navy-2); box-shadow:0 4px 12px rgba(13,43,79,.22); }

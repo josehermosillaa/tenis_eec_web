@@ -8,9 +8,25 @@
   </div>
 </section>
 
-<section class="container-xl content-shell">
+<section class="container-xl content-shell"
+         [class.ranking-layout]="cargando() || !!activa()"
+         [attr.aria-busy]="cargando() || cargandoPanel()">
   @if (error() && !liga()) { <div class="state-card"><span>🎾</span><h2>Estamos preparando la cancha</h2><p>{{ error() }}</p></div> }
-  @if (liga()) {
+  @if (cargando() || cargandoPanel()) {
+    <p class="visually-hidden" role="status">Cargando ranking y resultados…</p>
+    <div class="ranking-skeleton" aria-hidden="true">
+      <div class="skeleton-tabs"></div>
+      <div class="skeleton-heading"></div>
+      <div class="skeleton-stats"></div>
+      <div class="dashboard-grid">
+        <div class="skeleton-ranking"></div>
+        <div class="side-column">
+          <div class="skeleton-results"></div>
+          <div class="skeleton-players"></div>
+        </div>
+      </div>
+    </div>
+  } @else if (liga()) {
     <div class="division-bar" role="tablist" aria-label="Divisiones">
       @for (division of divisiones(); track division.id) {
         <button type="button" role="tab" [attr.aria-selected]="activa()?.id === division.id" [class.active]="activa()?.id === division.id" (click)="seleccionar(division)">
@@ -23,8 +39,6 @@
       <div class="section-heading"><div><p class="eyebrow dark">Clasificación actual</p><h2>{{ division.nombre }}</h2></div>
         <div class="category-pills">@for (cat of division.categorias; track cat.id) { <span>{{ cat.nombre }}</span> }</div>
       </div>
-      @if (cargandoPanel()) { <div class="loading-grid"><div></div><div></div><div></div></div> }
-      @else {
         <div class="stats-strip">
           <div><b>{{ jugadores().length }}</b><span>Jugadores</span></div><div><b>{{ totalPartidos() | number:'1.0-0' }}</b><span>Partidos</span></div><div><b>{{ ranking()[0]?.puntos_totales || 0 }}</b><span>Puntos líder</span></div>
         </div>
@@ -47,7 +61,6 @@
             </article>
           </aside>
         </div>
-      }
     }
   }
 </section>
