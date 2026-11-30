@@ -35,13 +35,19 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "DIRS": [FRONTEND_DIST], "APP_DIRS": True,
               "OPTIONS": {"context_processors": ["django.template.context_processors.request", "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages"]}}]
 WSGI_APPLICATION = "config.wsgi.application"
-DATABASES = {
-    "default": dj_database_url.config(
+sqlite_path = os.environ.get("SQLITE_PATH")
+if sqlite_path:
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": sqlite_path,
+        "OPTIONS": {"timeout": 20, "transaction_mode": "IMMEDIATE"},
+    }}
+else:
+    DATABASES = {"default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=600,
         conn_health_checks=True,
-    )
-}
+    )}
 AUTH_PASSWORD_VALIDATORS = []
 LANGUAGE_CODE = "es-cl"
 TIME_ZONE = "America/Santiago"

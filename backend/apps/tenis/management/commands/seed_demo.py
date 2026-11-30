@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from django.conf import settings
@@ -11,6 +12,10 @@ class Command(BaseCommand):
     help = "Carga los datos de demostración únicamente cuando no existen ligas."
 
     def handle(self, *args, **options):
+        if os.environ.get("SEED_DEMO") == "0":
+            self.stdout.write("Carga de demostración desactivada.")
+            return
+
         if Liga.objects.exists():
             self.stdout.write("Datos de demostración omitidos: la base ya contiene ligas.")
             return

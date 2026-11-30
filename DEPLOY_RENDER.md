@@ -1,6 +1,20 @@
-# Despliegue de demostración en Render
+# Despliegue en Render con SQLite
 
-El proyecto se publica como un único servicio web: Django sirve la API, el panel y la compilación de Angular. PostgreSQL se crea como un servicio separado dentro del mismo Blueprint.
+El Blueprint configura el servicio Docker `tenis-eec` con 512 MB de RAM y un disco persistente de 1 GB montado en `/var/data`. Django guarda la base en `/var/data/db.sqlite3`. Si Render conserva un `DATABASE_URL` antiguo, `SQLITE_PATH` tiene prioridad.
+
+## Cambiar el servicio existente
+
+1. Antes de sincronizar el Blueprint, confirma si hay datos que conservar en PostgreSQL. Si los hay, exporta la base antes de que expire y prepara y verifica la importación a SQLite antes de cambiar el servicio público. El despliegue no copia datos entre bases.
+2. Cuando estés listo para el cambio, sube el Blueprint a la rama conectada a Render y revisa su sincronización. Confirma que el servicio use el plan `0.5c-512mb` y que el disco de 1 GB esté montado en `/var/data`.
+3. Comprueba que funcionen el inicio de sesión, el ranking y el registro de resultados. Verifica que un dato de prueba sobreviva a un nuevo despliegue.
+
+El contenedor aplica migraciones y configura el administrador con las variables existentes de Render. La configuración desactiva la carga automática de datos de demostración, por lo que un disco nuevo comienza sin ligas ni resultados. La base PostgreSQL anterior puede seguir apareciendo en Render tras sincronizar el Blueprint.
+
+Para futuros anuncios, guarda los metadatos en SQLite y las imágenes en un directorio persistente o almacenamiento de objetos. Haz copias consistentes de SQLite con su API de respaldo y guarda una copia fuera del servicio.
+
+## Referencia histórica del despliegue de demostración con PostgreSQL
+
+En la configuración anterior, Django servía la API, el panel y la compilación de Angular, con PostgreSQL como servicio separado. Los pasos siguientes corresponden a esa configuración anterior.
 
 ## Antes de desplegar
 
