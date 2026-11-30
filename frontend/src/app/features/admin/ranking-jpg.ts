@@ -29,7 +29,7 @@ export async function crearRankingJpg(liga: string, division: string, filas: Ran
   escribir(liga, 54, 243, 'bold 36px Arial');
   escribir(division, 54, 288, '30px Arial', '#c6c8ce');
 
-  const columnas = ['PJ', 'PG', 'PP', 'Dif. sets', 'Pts.'];
+  const columnas = ['PJ', 'PG', 'PP', 'SETS', 'PTS'];
   const centros = [590, 683, 770, 871, 973];
   escribir('POS.', 54, 363, 'bold 22px Arial', '#c6c8ce');
   escribir('JUGADOR', 147, 363, 'bold 22px Arial', '#c6c8ce');
@@ -44,8 +44,8 @@ export async function crearRankingJpg(liga: string, division: string, filas: Ran
     escribir(fila.posicion, 93, y + 57, 'bold 30px Arial', '#fff', 52, 'center');
     escribir(fila.jugador, 147, y + 43, 'bold 32px Arial', '#fff', 388);
     escribir(fila.categoria, 147, y + 74, '24px Arial', '#c6c8ce', 388);
-    const diferencia = fila.diferencia_sets > 0 ? `+${fila.diferencia_sets}` : fila.diferencia_sets;
-    [fila.partidos, fila.ganados, fila.perdidos, diferencia, fila.puntos_totales].forEach((valor, j) =>
+    const sets = `${fila.sets_ganados}/${fila.sets_perdidos}`;
+    [fila.partidos, fila.ganados, fila.perdidos, sets, fila.puntos_totales].forEach((valor, j) =>
       escribir(valor, centros[j], y + 58, 'bold 30px Arial', j === 4 ? '#ff858c' : '#fff', 83, 'center')
     );
   });

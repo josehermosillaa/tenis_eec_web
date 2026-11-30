@@ -20,7 +20,18 @@ import { ApiService } from './core/api.service';
   }
   <main><router-outlet /></main>
   @if (!esAdmin()) {
-  <footer><div class="container-xl">Tenis EEC · Competencia, comunidad y juego limpio</div></footer>
+  <footer><div class="container-xl site-footer-content">
+    <span>Tenis EEC · Competencia, comunidad y juego limpio</span>
+    <nav aria-label="Redes sociales">
+      <a href="https://www.instagram.com/tenis.eec/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      </a>
+    </nav>
+  </div></footer>
   }
 `})
 export class AppComponent {

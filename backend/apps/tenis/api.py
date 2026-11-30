@@ -98,7 +98,7 @@ class PerfilJugadorView(APIView):
         ranking = calcular_ranking(division)
         fila = next((f for f in ranking if f["inscripcion"].pk == inscripcion.pk), None)
         campos = ("posicion", "puntos_partidos", "puntos_torneos", "puntos_totales", "partidos",
-                  "ganados", "perdidos", "diferencia_sets", "diferencia_juegos")
+                  "ganados", "perdidos", "sets_ganados", "sets_perdidos", "diferencia_sets", "diferencia_juegos")
         respuesta["liga"] = LigaSerializer(division.liga).data
         respuesta["division"] = DivisionSerializer(division).data
         respuesta["estadisticas"] = {campo: fila[campo] for campo in campos} if fila else {
@@ -108,6 +108,7 @@ class PerfilJugadorView(APIView):
             "posicion": f["posicion"], "jugador_id": f["jugador"].pk, "jugador": f["jugador"].nombre,
             "partidos": f["partidos"], "ganados": f["ganados"], "perdidos": f["perdidos"],
             "categoria": f["categoria"].nombre, "diferencia_sets": f["diferencia_sets"],
+            "sets_ganados": f["sets_ganados"], "sets_perdidos": f["sets_perdidos"],
             "puntos_totales": f["puntos_totales"],
         } for f in ranking]
         partidos = Partido.objects.filter(
