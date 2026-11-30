@@ -148,6 +148,22 @@ footer { padding:1.5rem 0; color:#8fa1b5; background:var(--navy); font-size:.75r
 .profile-stats{background:rgba(0,0,0,.42)}.profile-share-row button{background:#171a1f;box-shadow:0 8px 20px rgba(0,0,0,.2)}.profile-share-row button:hover{background:var(--accent)}
 .profile-panel-title h2{color:#24282d}.profile-ranking-panel .current-player td{background:#fff0f1}
 .share-modal-head button { display:grid; place-items:center; flex:0 0 34px; padding:0; }
+@media (max-width: 700px) {
+  .ranking-panel .table-wrap table { table-layout: fixed; min-width: 0; }
+  .ranking-panel .table-wrap :is(th, td) { padding: .6rem .15rem; }
+  .ranking-panel .table-wrap th { font-size: .58rem; letter-spacing: 0; }
+  .ranking-panel .table-wrap td { font-size: .73rem; }
+  .ranking-panel .table-wrap th:first-child { width: 32px; text-align: center; }
+  .ranking-panel .table-wrap th:nth-child(n+3) { width: 9%; }
+  .ranking-panel .table-wrap th:nth-child(6) { width: 15%; }
+  .ranking-panel .table-wrap th:nth-child(7) { width: 11%; }
+  .ranking-panel .table-wrap .position { width: 25px; height: 25px; margin-inline: auto; }
+  .ranking-panel .table-wrap .player { min-width: 0; gap: .3rem; overflow-wrap: anywhere; }
+  .ranking-panel .table-wrap .avatar { width: 24px; height: 24px; }
+}
+@media (max-width: 420px) {
+  .ranking-panel .table-wrap .avatar { display: none; }
+}
 .ranking-export-actions {
   display: flex;
   flex-wrap: wrap;
