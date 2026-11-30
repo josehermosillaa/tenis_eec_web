@@ -120,6 +120,7 @@ footer { padding:1.5rem 0; color:#8fa1b5; background:var(--navy); font-size:.75r
 .profile-avatar{background:#111419;border-color:#6d7379}.profile-tags span{border-color:rgba(242,13,24,.65);background:rgba(242,13,24,.16)}
 .profile-stats{background:rgba(0,0,0,.42)}.profile-share-row button{background:#171a1f;box-shadow:0 8px 20px rgba(0,0,0,.2)}.profile-share-row button:hover{background:var(--accent)}
 .profile-panel-title h2{color:#24282d}.profile-ranking-panel .current-player td{background:#fff0f1}
+.share-modal-head button { display:grid; place-items:center; flex:0 0 34px; padding:0; }
 .ranking-export-actions {
   display: flex;
   flex-wrap: wrap;
