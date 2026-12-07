@@ -83,24 +83,45 @@ export class PlayerProfileComponent implements OnInit {
     c.drawImage(logo, logoX - logoWidth / 2, logoY - logoHeight / 2, logoWidth, logoHeight);
     c.restore();
     const foto = p.jugador.foto_url ? await this.cargarFoto(p.jugador.foto_url) : null;
+    const avatarX = canvas.width / 2;
+    const avatarY = 320;
+    const avatarRadio = 152;
     c.beginPath();
-    c.arc(540, 330, 128, 0, Math.PI * 2);
+    c.arc(avatarX, avatarY, avatarRadio, 0, Math.PI * 2);
     if (foto) {
       c.save();
       c.clip();
-      c.drawImage(foto, 412, 202, 256, 256);
+      c.drawImage(foto, avatarX - avatarRadio, avatarY - avatarRadio, avatarRadio * 2, avatarRadio * 2);
       c.restore();
     } else {
-      centro(this.iniciales(p.jugador.nombre), 365, 108, '800');
+      centro(this.iniciales(p.jugador.nombre), avatarY + 39, 116, '800');
     }
     c.strokeStyle = '#f20d18';
     c.lineWidth = 7;
     c.stroke();
     centro(p.jugador.nombre,535,58,'800');centro(p.division!.nombre.toUpperCase(),590,27,'800','#f20d18');centro(p.liga!.nombre,642,25,'400','#c4c9ce');
+    const rellenarRecuadro = (x: number, y: number, ancho: number, alto: number, color: string) => {
+      c.beginPath();
+      c.roundRect(x, y, ancho, alto, 18);
+      c.fillStyle = color;
+      c.fill();
+    };
     const stats=[['#'+e.posicion,'POS.'],[String(e.partidos),'PJ'],[String(e.ganados),'V'],[String(e.perdidos),'D'],[String(e.puntos_totales),'PTS']];
-    stats.forEach(([valor,label],i)=>{const x=70+i*190;c.fillStyle='rgba(255,255,255,.09)';c.roundRect(x,705,170,130,18);c.fill();c.textAlign='center';c.fillStyle='#fff';c.font='800 42px Arial';c.fillText(valor,x+85,760);c.fillStyle='#aebfd1';c.font='700 20px Arial';c.fillText(label,x+85,800);});
+    stats.forEach(([valor,label],i)=>{
+      const x = 70 + i * 190;
+      rellenarRecuadro(x, 705, 170, 130, 'rgba(255,255,255,.09)');
+      c.textAlign='center';c.fillStyle='#fff';c.font='800 42px Arial';c.fillText(valor,x+85,760);
+      c.fillStyle='#aebfd1';c.font='700 20px Arial';c.fillText(label,x+85,800);
+    });
     centro('ÚLTIMOS PARTIDOS',935,24,'700','#b8c9dd');
-    p.partidos.slice(0,5).forEach((m,i)=>{const y=980+i*135;c.fillStyle=m.ganado?'rgba(242,13,24,.16)':'rgba(100,108,116,.18)';c.roundRect(70,y,940,108,18);c.fill();c.fillStyle=m.ganado?'#f20d18':'#7b838a';c.beginPath();c.arc(112,y+54,27,0,Math.PI*2);c.fill();c.fillStyle='#fff';c.font='800 23px Arial';c.textAlign='center';c.fillText(m.ganado?'V':'D',112,y+62);c.textAlign='left';c.fillStyle='#fff';c.font='700 27px Arial';c.fillText(`vs ${m.rival}`,158,y+43);c.fillStyle='#c4c9ce';c.font='22px Arial';c.fillText(this.marcador(m),158,y+78);});
+    p.partidos.slice(0,5).forEach((m,i)=>{
+      const y = 980 + i * 135;
+      rellenarRecuadro(70, y, 940, 108, m.ganado ? 'rgba(242,13,24,.16)' : 'rgba(100,108,116,.18)');
+      c.fillStyle=m.ganado?'#f20d18':'#7b838a';c.beginPath();c.arc(112,y+54,27,0,Math.PI*2);c.fill();
+      c.fillStyle='#fff';c.font='800 23px Arial';c.textAlign='center';c.fillText(m.ganado?'V':'D',112,y+62);
+      c.textAlign='left';c.fillStyle='#fff';c.font='700 27px Arial';c.fillText(`vs ${m.rival}`,158,y+43);
+      c.fillStyle='#c4c9ce';c.font='22px Arial';c.fillText(this.marcador(m),158,y+78);
+    });
     centro(`${this.porcentajeVictorias()}% de victorias`,1740,34,'800','#f20d18');centro('Competencia · Comunidad · Juego limpio',1810,24,'400','#aab0b6');
     return await new Promise(resolve=>canvas.toBlob(blob=>resolve(blob!),'image/png'));
   }
