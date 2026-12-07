@@ -4,12 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, switchMap } from 'rxjs';
 import { ApiService } from '../../core/api.service';
+import { JugadorAvatarComponent } from '../../core/jugador-avatar.component';
 import { Categoria, Division, Inscripcion, InscripcionActiva, Jugador, Liga, Partido, Torneo, Usuario } from '../../core/models';
 import { crearRankingJpg } from './ranking-jpg';
 
 type Seccion = 'resumen'|'ligas'|'divisiones'|'jugadores'|'partidos'|'torneos';
 
-@Component({selector: 'app-admin', standalone: true, imports: [FormsModule, DatePipe, TitleCasePipe, RouterLink], templateUrl: './admin.component.html'})
+@Component({selector: 'app-admin', standalone: true, imports: [FormsModule, DatePipe, TitleCasePipe, RouterLink, JugadorAvatarComponent], templateUrl: './admin.component.html'})
 export class AdminComponent implements OnInit {
   private readonly api = inject(ApiService); private readonly router = inject(Router);
   readonly usuario = signal<Usuario|null>(null); readonly seccion = signal<Seccion>('resumen');
@@ -55,6 +56,8 @@ export class AdminComponent implements OnInit {
   readonly sugerenciasJugadorB = computed(() => this.buscarInscripciones(this.busquedaJugadorB(), this.partidoForm.jugador_b, this.partidoForm.jugador_a));
   readonly ocupado = signal(false); readonly mensaje = signal(''); readonly error = signal('');
   readonly jugadorEditando = signal<number|null>(null);
+  readonly fotoPendiente = signal<File | null>(null);
+  readonly guardandoJugador = signal(false);
   readonly divisionEditando = signal<number|null>(null);
   readonly partidoEditando = signal<number|null>(null);
   ligaForm = {nombre:'', fecha_inicio:'', descripcion:'', estado:'ACTIVA'};
@@ -190,21 +193,62 @@ export class AdminComponent implements OnInit {
       nuevoEstado === 'RETIRADO' ? 'Jugador retirado del ranking.' : 'Jugador reactivado en el ranking.', () => this.recargar());
   }
   editarJugador(jugador: Jugador): void {
+    if (this.guardandoJugador()) return;
+    this.fotoPendiente.set(null);
     this.jugadorEditando.set(jugador.id);
     this.jugadorEdicion = {nombre: jugador.nombre, categoria: jugador.categoria};
     this.limpiarEstado();
   }
   cancelarEdicionJugador(): void {
+    if (this.guardandoJugador()) return;
+    this.fotoPendiente.set(null);
     this.jugadorEditando.set(null);
+    this.limpiarEstado();
   }
-  guardarEdicionJugador(jugador: Jugador): void {
+  seleccionarFotoJugador(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const foto = input.files?.[0];
+    if (this.guardandoJugador()) return;
+
+    this.limpiarEstado();
+    this.fotoPendiente.set(null);
+    if (!foto) return;
+    if (!/\.(jpe?g|png|webp)$/i.test(foto.name) || !foto.size || foto.size > 10_000_000) {
+      input.value = '';
+      this.error.set('Elige una foto JPG, PNG o WebP de hasta 10 MB.');
+      return;
+    }
+
+    this.fotoPendiente.set(foto);
+  }
+  async guardarEdicionJugador(jugador: Jugador): Promise<void> {
     const nombre = this.jugadorEdicion.nombre.trim();
-    if (!nombre || !this.jugadorEdicion.categoria) return;
-    this.ejecutar(
-      this.api.actualizarJugador(jugador.id, {nombre, categoria: this.jugadorEdicion.categoria}),
-      'Jugador actualizado correctamente.',
-      () => { this.jugadorEditando.set(null); this.recargar(); }
-    );
+    const categoria = this.jugadorEdicion.categoria;
+    if (!nombre || !categoria || this.ocupado() || this.guardandoJugador() || this.jugadorEditando() !== jugador.id) return;
+
+    const foto = this.fotoPendiente();
+    this.limpiarEstado();
+    this.guardandoJugador.set(true);
+    let datosGuardados = false;
+    try {
+      if (nombre !== jugador.nombre || categoria !== jugador.categoria) {
+        const actualizado = await firstValueFrom(this.api.actualizarJugador(jugador.id, {nombre, categoria}));
+        this.jugadores.update(lista => lista.map(j => j.id === actualizado.id ? actualizado : j));
+        datosGuardados = true;
+      }
+      if (foto) {
+        await firstValueFrom(this.api.subirFotoJugador(jugador.id, foto));
+      }
+      this.fotoPendiente.set(null);
+      this.jugadorEditando.set(null);
+      this.mensaje.set(foto ? 'Jugador y foto guardados.' : 'Jugador actualizado correctamente.');
+      this.recargar();
+    } catch (error: unknown) {
+      const detalle = this.mensajeError((error as {error?: unknown})?.error);
+      this.error.set(datosGuardados ? `Los datos del jugador se guardaron. La foto quedó pendiente. ${detalle}` : detalle);
+    } finally {
+      this.guardandoJugador.set(false);
+    }
   }
   quitarDeDivision(inscripcion: InscripcionActiva, jugador: Jugador): void {
     if (!confirm(`¿Quitar a ${jugador.nombre} de ${inscripcion.division_nombre}? Sus partidos y resultados se conservarán.`)) return;

@@ -9,8 +9,9 @@ from rest_framework import generics, status
 from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from .fotos import eliminar_foto_anterior, preparar_carga, url_foto, verificar_carga
 from .models import Auditoria, Categoria, Division, InscripcionDivision, Jugador, Liga, Partido, PuntosTorneo, Torneo
-from .serializers import (CategoriaSerializer, ConfigurarCategoriasSerializer, DivisionSerializer, EditarDivisionSerializer, InscripcionSerializer,
+from .serializers import (CategoriaSerializer, ConfigurarCategoriasSerializer, ConfirmarFotoSerializer, DivisionSerializer, EditarDivisionSerializer, InscripcionSerializer,
     InscripcionEstadoSerializer, InscribirSerializer, JugadorSerializer, LigaSerializer, LoginSerializer, PartidoSerializer,
     PuntosTorneoSerializer, TorneoSerializer)
 from .services import (calcular_ranking, cambiar_estado_division, cerrar_liga, configurar_categorias_division, editar_division,
@@ -56,11 +57,18 @@ class RankingDivisionView(APIView):
         division = get_object_or_404(Division, pk=pk)
         if division.liga.estado == Liga.Estado.CERRADA:
             snapshot = division.snapshots_ranking.filter(es_final=True).first()
-            if snapshot: return Response(snapshot.datos)
+            if snapshot:
+                ids = {fila["jugador_id"] for fila in snapshot.datos}
+                fotos = dict(Jugador.objects.filter(pk__in=ids).values_list("pk", "foto_cloudinary"))
+                return Response([
+                    {**fila, "foto_miniatura_url": url_foto(fotos.get(fila["jugador_id"]), 96)}
+                    for fila in snapshot.datos
+                ])
         datos = []
         for f in calcular_ranking(division):
             datos.append({"posicion": f["posicion"], "inscripcion_id": f["inscripcion"].pk,
                 "jugador_id": f["jugador"].pk, "jugador": f["jugador"].nombre,
+                "foto_miniatura_url": url_foto(f["jugador"].foto_cloudinary, 96),
                 "categoria": f["categoria"].nombre, **{k: f[k] for k in ("puntos_partidos", "puntos_torneos",
                 "puntos_totales", "partidos", "ganados", "perdidos", "sets_ganados", "sets_perdidos",
                 "diferencia_sets", "juegos_ganados", "juegos_perdidos", "diferencia_juegos")}})
@@ -106,6 +114,7 @@ class PerfilJugadorView(APIView):
         }
         respuesta["ranking"] = [{
             "posicion": f["posicion"], "jugador_id": f["jugador"].pk, "jugador": f["jugador"].nombre,
+            "foto_miniatura_url": url_foto(f["jugador"].foto_cloudinary, 96),
             "partidos": f["partidos"], "ganados": f["ganados"], "perdidos": f["perdidos"],
             "categoria": f["categoria"].nombre, "diferencia_sets": f["diferencia_sets"],
             "sets_ganados": f["sets_ganados"], "sets_perdidos": f["sets_perdidos"],
@@ -164,6 +173,44 @@ class AdminUpdateView(generics.UpdateAPIView):
 class AdminLigaUpdateView(AdminUpdateView): serializer_class = LigaSerializer; queryset = Liga.objects.all()
 class AdminCategoriaUpdateView(AdminUpdateView): serializer_class = CategoriaSerializer; queryset = Categoria.objects.all()
 class AdminJugadorUpdateView(AdminUpdateView): serializer_class = JugadorSerializer; queryset = Jugador.objects.all()
+
+
+class AdminJugadorFotoView(APIView):
+    permission_classes = [IsAdminUser]
+
+    def post(self, request, pk):
+        jugador = get_object_or_404(Jugador, pk=pk)
+        return Response(preparar_carga(jugador, request.user))
+
+    def put(self, request, pk):
+        jugador = get_object_or_404(Jugador, pk=pk)
+        datos = ConfirmarFotoSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        carga = datos.validated_data
+        anterior, nueva = verificar_carga(
+            jugador, request.user, carga["ticket"], carga["public_id"], carga["version"], carga["signature"],
+        )
+
+        with transaction.atomic():
+            # Compara la referencia para que una carga tardía no reemplace una foto más reciente.
+            actualizado = Jugador.objects.filter(pk=pk, foto_cloudinary=anterior).update(foto_cloudinary=nueva)
+            jugador.refresh_from_db()
+            if actualizado:
+                Auditoria.objects.create(
+                    usuario=request.user, accion="EDITAR", modelo=jugador._meta.label,
+                    objeto_id=str(pk), cambios={"foto_cloudinary": nueva},
+                )
+                if anterior:
+                    transaction.on_commit(lambda: eliminar_foto_anterior(anterior))
+            elif jugador.foto_cloudinary != nueva:
+                transaction.on_commit(lambda: eliminar_foto_anterior(nueva))
+                return Response(
+                    {"detail": "Este jugador ya tiene una foto más reciente. Vuelve a seleccionar la imagen."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+        return Response(JugadorSerializer(jugador).data)
+
+
 class AdminInscripcionUpdateView(AdminUpdateView):
     serializer_class = InscripcionEstadoSerializer
     queryset = InscripcionDivision.objects.select_related("division__liga", "jugador").all()

@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_DIR = BASE_DIR.parent
@@ -9,6 +10,13 @@ FRONTEND_DIST = PROJECT_DIR / "frontend" / "dist" / "tenis-eec" / "browser"
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-in-production")
 DEBUG = os.environ.get("DEBUG", "True").lower() in {"1", "true", "yes", "on"}
+
+if DEBUG and not os.environ.get("RENDER"):
+    load_dotenv(BASE_DIR / ".env", override=False)
+
+CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME", "").strip()
+CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY", "").strip()
+CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET", "").strip()
 
 ALLOWED_HOSTS = [
     host.strip()

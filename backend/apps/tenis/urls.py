@@ -22,6 +22,7 @@ urlpatterns = [
     path("admin/categorias/<int:pk>/", api.AdminCategoriaUpdateView.as_view()),
     path("admin/jugadores/", api.AdminJugadorCreateView.as_view()),
     path("admin/jugadores/<int:pk>/", api.AdminJugadorUpdateView.as_view()),
+    path("admin/jugadores/<int:pk>/foto/", api.AdminJugadorFotoView.as_view()),
     path("admin/ligas/<int:pk>/", api.AdminLigaUpdateView.as_view()),
     path("admin/ligas/<int:pk>/principal/", api.AdminPrincipalView.as_view()),
     path("admin/ligas/<int:pk>/cerrar/", api.AdminCerrarLigaView.as_view()),
