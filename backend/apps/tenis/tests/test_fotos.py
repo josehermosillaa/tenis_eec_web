@@ -43,9 +43,11 @@ class FotoJugadorTest(APITestCase):
 
     def test_solo_staff_puede_subir_o_confirmar(self):
         self.assertEqual(self.client.post(self.foto, {}).status_code, 403)
+        self.assertEqual(self.client.delete(self.foto).status_code, 403)
         normal = get_user_model().objects.create_user(username="normal")
         self.client.force_authenticate(normal)
         self.assertEqual(self.client.put(self.foto, {}).status_code, 403)
+        self.assertEqual(self.client.delete(self.foto).status_code, 403)
 
     def test_confirma_foto_sin_cambiar_historial_ni_puntaje(self):
         antes = self.client.get(self.perfil).data
@@ -94,3 +96,22 @@ class FotoJugadorTest(APITestCase):
         ranking = self.client.get(self.ranking).data
         self.assertIn(segundo["public_id"], ranking[0]["foto_miniatura_url"])
         self.assertEqual(ranking[0]["puntos_totales"], datos[0]["puntos_totales"])
+
+    def test_quitar_foto_conserva_partidos_y_rechaza_una_confirmacion_anterior(self):
+        antes = self.client.get(self.perfil).data
+        self.client.force_authenticate(self.admin)
+        recibo = self.recibo()
+        self.assertEqual(self.client.put(self.foto, recibo).status_code, 200)
+
+        with patch("apps.tenis.api.eliminar_foto_anterior") as eliminar:
+            with self.captureOnCommitCallbacks(execute=True):
+                self.assertEqual(self.client.delete(self.foto).status_code, 204)
+                self.assertEqual(self.client.delete(self.foto).status_code, 204)
+            eliminar.assert_called_once_with(f"v{recibo['version']}/{recibo['public_id']}")
+            self.assertEqual(self.client.put(self.foto, recibo).status_code, 409)
+
+        perfil = self.client.get(self.perfil).data
+        self.assertIsNone(perfil["jugador"]["foto_url"])
+        self.assertIsNone(self.client.get(self.ranking).data[0]["foto_miniatura_url"])
+        self.assertEqual(perfil["partidos"], antes["partidos"])
+        self.assertEqual(perfil["estadisticas"], antes["estadisticas"])

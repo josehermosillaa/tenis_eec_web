@@ -56,6 +56,9 @@ export class ApiService {
   reactivarDivision(id: number): Observable<Division> { return this.http.post<Division>(`/api/admin/divisiones/${id}/reactivar/`, {}); }
   crearJugador(data: object): Observable<Jugador> { return this.http.post<Jugador>('/api/admin/jugadores/', data); }
   actualizarJugador(id: number, data: object): Observable<Jugador> { return this.http.patch<Jugador>(`/api/admin/jugadores/${id}/`, data); }
+  quitarFotoJugador(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/jugadores/${id}/foto/`);
+  }
   subirFotoJugador(id: number, foto: File): Observable<Jugador> {
     const ruta = `/api/admin/jugadores/${id}/foto/`;
     return this.http.post<CargaFotoFirmada>(ruta, {}).pipe(

@@ -57,6 +57,7 @@ export class AdminComponent implements OnInit {
   readonly ocupado = signal(false); readonly mensaje = signal(''); readonly error = signal('');
   readonly jugadorEditando = signal<number|null>(null);
   readonly fotoPendiente = signal<File | null>(null);
+  readonly quitarFotoPendiente = signal(false);
   readonly guardandoJugador = signal(false);
   readonly divisionEditando = signal<number|null>(null);
   readonly partidoEditando = signal<number|null>(null);
@@ -195,6 +196,7 @@ export class AdminComponent implements OnInit {
   editarJugador(jugador: Jugador): void {
     if (this.guardandoJugador()) return;
     this.fotoPendiente.set(null);
+    this.quitarFotoPendiente.set(false);
     this.jugadorEditando.set(jugador.id);
     this.jugadorEdicion = {nombre: jugador.nombre, categoria: jugador.categoria};
     this.limpiarEstado();
@@ -202,6 +204,7 @@ export class AdminComponent implements OnInit {
   cancelarEdicionJugador(): void {
     if (this.guardandoJugador()) return;
     this.fotoPendiente.set(null);
+    this.quitarFotoPendiente.set(false);
     this.jugadorEditando.set(null);
     this.limpiarEstado();
   }
@@ -219,7 +222,15 @@ export class AdminComponent implements OnInit {
       return;
     }
 
+    this.quitarFotoPendiente.set(false);
     this.fotoPendiente.set(foto);
+  }
+  alternarQuitarFoto(archivoFoto: HTMLInputElement): void {
+    if (this.guardandoJugador()) return;
+    archivoFoto.value = '';
+    this.fotoPendiente.set(null);
+    this.quitarFotoPendiente.update(pendiente => !pendiente);
+    this.limpiarEstado();
   }
   async guardarEdicionJugador(jugador: Jugador): Promise<void> {
     const nombre = this.jugadorEdicion.nombre.trim();
@@ -227,6 +238,9 @@ export class AdminComponent implements OnInit {
     if (!nombre || !categoria || this.ocupado() || this.guardandoJugador() || this.jugadorEditando() !== jugador.id) return;
 
     const foto = this.fotoPendiente();
+    const quitarFoto = this.quitarFotoPendiente();
+    if (quitarFoto && !confirm(`¿Confirmas que quieres quitar la foto de ${jugador.nombre}?`)) return;
+
     this.limpiarEstado();
     this.guardandoJugador.set(true);
     let datosGuardados = false;
@@ -238,10 +252,13 @@ export class AdminComponent implements OnInit {
       }
       if (foto) {
         await firstValueFrom(this.api.subirFotoJugador(jugador.id, foto));
+      } else if (quitarFoto) {
+        await firstValueFrom(this.api.quitarFotoJugador(jugador.id));
       }
       this.fotoPendiente.set(null);
+      this.quitarFotoPendiente.set(false);
       this.jugadorEditando.set(null);
-      this.mensaje.set(foto ? 'Jugador y foto guardados.' : 'Jugador actualizado correctamente.');
+      this.mensaje.set(quitarFoto ? 'Foto quitada.' : foto ? 'Jugador y foto guardados.' : 'Jugador actualizado correctamente.');
       this.recargar();
     } catch (error: unknown) {
       const detalle = this.mensajeError((error as {error?: unknown})?.error);

@@ -10,11 +10,12 @@ from uuid import uuid4
 
 from django.conf import settings
 from django.core import signing
+from django.utils.dateparse import parse_datetime
 from rest_framework.exceptions import APIException, ValidationError
 
 
 logger = logging.getLogger(__name__)
-SALT_CARGA = "tenis.foto-jugador"
+SALT_CARGA = "tenis.foto-jugador-v2"
 DURACION_CARGA = 3600
 
 
@@ -53,6 +54,7 @@ def preparar_carga(jugador, usuario):
     ticket = signing.dumps({
         "usuario": usuario.pk, "jugador": jugador.pk, "cloud": _cloud_name(),
         "public_id": public_id, "anterior": jugador.foto_cloudinary,
+        "revision": jugador.actualizado_en.isoformat(),
     }, salt=SALT_CARGA)
     return {
         "url": url,
@@ -76,7 +78,7 @@ def verificar_carga(jugador, usuario, ticket, public_id, version, firma):
     esperada = _firma({"public_id": public_id, "version": version})
     if not hmac.compare_digest(esperada, firma):
         raise ValidationError("No se pudo verificar la confirmación de Cloudinary.")
-    return carga["anterior"], f"v{version}/{public_id}"
+    return carga["anterior"], parse_datetime(carga["revision"]), f"v{version}/{public_id}"
 
 
 def url_foto(referencia, tamano):
@@ -97,7 +99,7 @@ def eliminar_foto_anterior(referencia):
         with urlopen(Request(_api_url("destroy"), data=cuerpo.encode()), timeout=5) as respuesta:
             if json.load(respuesta).get("result") in {"ok", "not found"}:
                 return
-    except (OSError, ValueError):
+    except (OSError, ValueError, CloudinarySinConfigurar):
         logger.warning("No se pudo borrar la foto anterior de Cloudinary: %s", public_id, exc_info=True)
         return
     logger.warning("Cloudinary no confirmó el borrado de la foto anterior: %s", public_id)

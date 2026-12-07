@@ -1,6 +1,7 @@
 from django.contrib.auth import authenticate, login, logout
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from django.db import transaction
 from django.db.models import Q
 from django.utils.decorators import method_decorator
@@ -187,13 +188,15 @@ class AdminJugadorFotoView(APIView):
         datos = ConfirmarFotoSerializer(data=request.data)
         datos.is_valid(raise_exception=True)
         carga = datos.validated_data
-        anterior, nueva = verificar_carga(
+        anterior, revision, nueva = verificar_carga(
             jugador, request.user, carga["ticket"], carga["public_id"], carga["version"], carga["signature"],
         )
 
         with transaction.atomic():
-            # Compara la referencia para que una carga tardía no reemplace una foto más reciente.
-            actualizado = Jugador.objects.filter(pk=pk, foto_cloudinary=anterior).update(foto_cloudinary=nueva)
+            # La revisión también distingue un jugador que volvió a quedar sin foto.
+            actualizado = Jugador.objects.filter(pk=pk, foto_cloudinary=anterior, actualizado_en=revision).update(
+                foto_cloudinary=nueva, actualizado_en=timezone.now(),
+            )
             jugador.refresh_from_db()
             if actualizado:
                 Auditoria.objects.create(
@@ -205,10 +208,24 @@ class AdminJugadorFotoView(APIView):
             elif jugador.foto_cloudinary != nueva:
                 transaction.on_commit(lambda: eliminar_foto_anterior(nueva))
                 return Response(
-                    {"detail": "Este jugador ya tiene una foto más reciente. Vuelve a seleccionar la imagen."},
+                    {"detail": "El jugador cambió mientras se subía la foto. Vuelve a guardar para reintentar."},
                     status=status.HTTP_409_CONFLICT,
                 )
         return Response(JugadorSerializer(jugador).data)
+
+    @transaction.atomic
+    def delete(self, request, pk):
+        jugador = get_object_or_404(Jugador.objects.select_for_update(), pk=pk)
+        anterior = jugador.foto_cloudinary
+        if anterior:
+            jugador.foto_cloudinary = ""
+            jugador.save(update_fields=["foto_cloudinary", "actualizado_en"])
+            Auditoria.objects.create(
+                usuario=request.user, accion="EDITAR", modelo=jugador._meta.label,
+                objeto_id=str(pk), cambios={"foto_cloudinary": ""},
+            )
+            transaction.on_commit(lambda: eliminar_foto_anterior(anterior))
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class AdminInscripcionUpdateView(AdminUpdateView):
