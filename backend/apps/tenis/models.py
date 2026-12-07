@@ -33,6 +33,7 @@ class Jugador(models.Model):
     nombre = models.CharField(max_length=150)
     categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT, related_name="jugadores")
     estado = models.CharField(max_length=10, choices=Estado.choices, default=Estado.ACTIVO, db_index=True)
+    foto_cloudinary = models.CharField(max_length=160, blank=True, default="", editable=False)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
     class Meta:

@@ -12,6 +12,14 @@ El contenedor aplica migraciones y configura el administrador con las variables 
 
 Para futuros anuncios, guarda los metadatos en SQLite y las imágenes en un directorio persistente o almacenamiento de objetos. Haz copias consistentes de SQLite con su API de respaldo y guarda una copia fuera del servicio.
 
+## Fotos de jugadores con Cloudinary
+
+1. En **Environment** del servicio Render, agrega `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET` con los valores del plan gratuito. Usa un entorno de Cloudinary distinto para pruebas si ya tienes fotos de producción. Guarda el secreto en las variables del servicio.
+2. Antes de desplegar la rama, guarda una copia consistente de `/var/data/db.sqlite3`. El despliegue ejecuta la migración `0004_jugador_foto_cloudinary`, que agrega un campo opcional para la referencia de la foto.
+3. Desde **Admin → Jugadores → Editar**, selecciona una foto JPG, PNG o WebP de hasta 10 MB y pulsa **Guardar**. Comprueba que aparezca en el perfil, el ranking y la tarjeta descargable. Prueba guardar un reemplazo. Luego pulsa **Quitar foto** y **Cancelar** para verificar que se conserve la anterior. Repite con **Guardar** y comprueba que vuelvan las iniciales y se conserven el puntaje y el historial.
+
+El navegador envía el archivo directo a Cloudinary. Allí se guarda como WebP cuadrado de 512 px y se entrega una miniatura de 96 px para el ranking. Ambas variantes se muestran en páginas públicas. Revisa **Quota Usage** en Cloudinary después de la primera semana. Si se interrumpe la confirmación después de subir un archivo, puede quedar una imagen sin vincular en Cloudinary. Las imágenes vinculadas tienen su referencia en la base, y los fallos al borrar una foto reemplazada quedan registrados en los logs del servicio.
+
 ## Referencia histórica del despliegue de demostración con PostgreSQL
 
 En la configuración anterior, Django servía la API, el panel y la compilación de Angular, con PostgreSQL como servicio separado. Los pasos siguientes corresponden a esa configuración anterior.

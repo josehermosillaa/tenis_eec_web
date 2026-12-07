@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from django.core.exceptions import ValidationError as DjangoValidationError
+from .fotos import url_foto
 from .models import (Categoria, Division, DivisionCategoria, InscripcionDivision, Jugador,
                      Liga, Partido, PuntosTorneo, Torneo)
 
@@ -40,7 +41,28 @@ class DivisionSerializer(ModeloValidadoSerializer):
 class JugadorSerializer(ModeloValidadoSerializer):
     categoria_nombre = serializers.CharField(source="categoria.nombre", read_only=True)
     inscripciones_activas = serializers.SerializerMethodField()
-    class Meta: model = Jugador; fields = ("id", "nombre", "categoria", "categoria_nombre", "estado", "inscripciones_activas")
+    foto_url = serializers.SerializerMethodField()
+    foto_miniatura_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Jugador
+        fields = ("id", "nombre", "categoria", "categoria_nombre", "estado", "inscripciones_activas",
+                  "foto_url", "foto_miniatura_url")
+
+    def get_foto_url(self, jugador):
+        return url_foto(jugador.foto_cloudinary, 512)
+
+    def get_foto_miniatura_url(self, jugador):
+        return url_foto(jugador.foto_cloudinary, 96)
+
+    def update(self, instance, validated_data):
+        for campo, valor in validated_data.items():
+            setattr(instance, campo, valor)
+        # Una edición de nombre, categoría o estado no debe pisar una foto recién cargada.
+        if validated_data:
+            instance.save(update_fields=[*validated_data, "actualizado_en"])
+        instance.refresh_from_db()
+        return instance
 
     def get_inscripciones_activas(self, jugador):
         inscripciones = jugador.inscripciones.filter(
@@ -66,6 +88,13 @@ class JugadorSerializer(ModeloValidadoSerializer):
                 "Primero debes quitar al jugador de: " + ", ".join(nombres) + "."
             )
         return categoria
+
+
+class ConfirmarFotoSerializer(serializers.Serializer):
+    ticket = serializers.CharField(max_length=1000)
+    public_id = serializers.CharField(max_length=120)
+    version = serializers.IntegerField(min_value=1, max_value=999999999999)
+    signature = serializers.RegexField(r"^[a-f0-9]{40}\Z", max_length=40)
 
 class InscripcionSerializer(ModeloValidadoSerializer):
     jugador_detalle = JugadorSerializer(source="jugador", read_only=True)

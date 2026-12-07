@@ -2,9 +2,10 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { JugadorAvatarComponent } from '../../core/jugador-avatar.component';
 import { Division, Inscripcion, Liga, Partido, Ranking } from '../../core/models';
 
-@Component({selector: 'app-home', standalone: true, imports: [DatePipe, DecimalPipe, RouterLink], templateUrl: './home.component.html'})
+@Component({selector: 'app-home', standalone: true, imports: [DatePipe, DecimalPipe, RouterLink, JugadorAvatarComponent], templateUrl: './home.component.html'})
 export class HomeComponent implements OnInit {
   private readonly api = inject(ApiService);
   readonly liga = signal<Liga | null>(null);
